@@ -1,4 +1,5 @@
 const db = require("../models");
+const { ensurePostgresConstraints } = require("./dbConstraints");
 
 async function connectDatabase() {
     try {
@@ -6,6 +7,7 @@ async function connectDatabase() {
         console.log("Database connected successfully");
 
         await db.sequelize.sync({ alter: true });
+        await ensurePostgresConstraints(db.sequelize);
         console.log("Database synchronized");
     } catch (err) {
         console.error("Database connection failed:", err.message);
