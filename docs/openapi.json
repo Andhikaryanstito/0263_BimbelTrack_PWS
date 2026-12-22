@@ -1,0 +1,998 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "BimbelTrack REST API",
+    "version": "1.0.0",
+    "description": "REST API Backend untuk BimbelTrack: Sistem Informasi Penjadwalan & Manajemen Sesi Bimbingan Belajar Siswa (Proyek Akhir PWS - Andhika Ryan Stito / 20240140263). Lakukan Register dan Login terlebih dahulu, lalu masukkan nilai access_token pada tombol Authorize untuk mengakses endpoint yang diproteksi."
+  },
+  "servers": [
+    {
+      "url": "/api",
+      "description": "Server aktif (localhost atau Vercel)"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Authentication",
+      "description": "Registrasi mandiri, login JWT (access + refresh token), pembaruan token, dan logout (REQ-1 s.d. REQ-6)"
+    },
+    {
+      "name": "Profil Tentor",
+      "description": "Pengelolaan profil dan panduan jadwal ketersediaan mengajar Tentor (REQ-9)"
+    },
+    {
+      "name": "Program Bimbel",
+      "description": "CRUDS katalog layanan program bimbingan belajar (REQ-7, REQ-8, REQ-10, REQ-11)"
+    },
+    {
+      "name": "Jadwal Sesi",
+      "description": "Pemesanan sesi 1-on-1 dengan validasi bentrok transaksional, reschedule, konfirmasi, dan pembatalan (REQ-12 s.d. REQ-16)"
+    },
+    {
+      "name": "Presensi & Evaluasi",
+      "description": "Pencatatan, pembaruan, pembacaan, dan pencarian presensi serta nilai latihan (REQ-17 s.d. REQ-20)"
+    },
+    {
+      "name": "Laporan",
+      "description": "Pengambilan data laporan perkembangan belajar Siswa dan rekap mengajar Tentor untuk ekspor PDF (REQ-21, REQ-22)"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean", "example": false },
+          "message": { "type": "string", "example": "Pesan kesalahan yang menjelaskan penyebab kegagalan." },
+          "errors": {
+            "type": "array",
+            "items": { "type": "string" },
+            "nullable": true
+          }
+        }
+      },
+      "UserSafe": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "nama_lengkap": { "type": "string", "example": "Budi Santoso" },
+          "email": { "type": "string", "format": "email", "example": "tentor@bimbeltrack.id" },
+          "role": { "type": "string", "enum": ["siswa", "tentor"], "example": "tentor" },
+          "created_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "UserSummary": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 2 },
+          "nama_lengkap": { "type": "string", "example": "Siti Rahma" },
+          "email": { "type": "string", "format": "email", "example": "siswa@bimbeltrack.id" }
+        }
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "required": ["nama_lengkap", "email", "password", "role"],
+        "properties": {
+          "nama_lengkap": { "type": "string", "maxLength": 100, "example": "Budi Santoso" },
+          "email": { "type": "string", "format": "email", "maxLength": 100, "example": "tentor@bimbeltrack.id" },
+          "password": { "type": "string", "format": "password", "minLength": 6, "writeOnly": true, "example": "Password123!" },
+          "role": { "type": "string", "enum": ["siswa", "tentor"], "example": "tentor" }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": ["email", "password"],
+        "properties": {
+          "email": { "type": "string", "format": "email", "example": "tentor@bimbeltrack.id" },
+          "password": { "type": "string", "format": "password", "writeOnly": true, "example": "Password123!" }
+        }
+      },
+      "LoginResponseData": {
+        "type": "object",
+        "properties": {
+          "access_token": { "type": "string", "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." },
+          "refresh_token": { "type": "string", "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." },
+          "user": { "$ref": "#/components/schemas/UserSafe" }
+        }
+      },
+      "RefreshRequest": {
+        "type": "object",
+        "required": ["refresh_token"],
+        "properties": {
+          "refresh_token": { "type": "string", "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." }
+        }
+      },
+      "ProfilTentorRequest": {
+        "type": "object",
+        "required": ["gelar_akademik", "keahlian_mapel", "jadwal_ketersediaan", "kontak_telepon"],
+        "properties": {
+          "gelar_akademik": { "type": "string", "maxLength": 50, "example": "S.Pd., M.Sc." },
+          "keahlian_mapel": { "type": "string", "maxLength": 100, "example": "Matematika & Fisika SMA" },
+          "jadwal_ketersediaan": { "type": "string", "example": "Senin-Jumat, 15.00-20.00 WIB; Sabtu 09.00-14.00 WIB" },
+          "kontak_telepon": { "type": "string", "maxLength": 20, "example": "081234567890" }
+        }
+      },
+      "ProfilTentor": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "user_id": { "type": "integer", "example": 1 },
+          "gelar_akademik": { "type": "string", "example": "S.Pd., M.Sc." },
+          "keahlian_mapel": { "type": "string", "example": "Matematika & Fisika SMA" },
+          "jadwal_ketersediaan": { "type": "string", "example": "Senin-Jumat, 15.00-20.00 WIB" },
+          "kontak_telepon": { "type": "string", "example": "081234567890" },
+          "user": { "$ref": "#/components/schemas/UserSummary" }
+        }
+      },
+      "ProgramRequest": {
+        "type": "object",
+        "required": ["nama_program", "kategori_mapel", "jenjang_pendidikan", "jumlah_sesi", "biaya"],
+        "properties": {
+          "nama_program": { "type": "string", "maxLength": 100, "example": "Privat Matematika Intensif UTBK" },
+          "kategori_mapel": { "type": "string", "maxLength": 50, "example": "Matematika" },
+          "jenjang_pendidikan": { "type": "string", "maxLength": 30, "example": "SMA" },
+          "deskripsi": { "type": "string", "nullable": true, "example": "Pendalaman materi kalkulus, aljabar, dan latihan soal UTBK." },
+          "jumlah_sesi": { "type": "integer", "minimum": 1, "example": 8 },
+          "biaya": { "type": "number", "minimum": 0, "example": 150000 }
+        }
+      },
+      "ProgramBimbel": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "tentor_id": { "type": "integer", "example": 1 },
+          "nama_program": { "type": "string", "example": "Privat Matematika Intensif UTBK" },
+          "kategori_mapel": { "type": "string", "example": "Matematika" },
+          "jenjang_pendidikan": { "type": "string", "example": "SMA" },
+          "deskripsi": { "type": "string", "nullable": true },
+          "jumlah_sesi": { "type": "integer", "example": 8 },
+          "biaya": { "type": "string", "example": "150000.00" },
+          "tentor": { "$ref": "#/components/schemas/ProfilTentor" }
+        }
+      },
+      "JadwalCreateRequest": {
+        "type": "object",
+        "required": ["program_id", "tanggal", "jam_mulai", "jam_selesai", "metode_belajar"],
+        "properties": {
+          "program_id": { "type": "integer", "example": 1 },
+          "tanggal": { "type": "string", "format": "date", "example": "2027-01-15" },
+          "jam_mulai": { "type": "string", "example": "16:00" },
+          "jam_selesai": { "type": "string", "example": "17:30" },
+          "metode_belajar": { "type": "string", "enum": ["Tatap Muka", "Online"], "example": "Online" }
+        }
+      },
+      "JadwalRescheduleRequest": {
+        "type": "object",
+        "required": ["tanggal", "jam_mulai", "jam_selesai", "metode_belajar"],
+        "properties": {
+          "tanggal": { "type": "string", "format": "date", "example": "2027-01-16" },
+          "jam_mulai": { "type": "string", "example": "18:30" },
+          "jam_selesai": { "type": "string", "example": "20:00" },
+          "metode_belajar": { "type": "string", "enum": ["Tatap Muka", "Online"], "example": "Tatap Muka" }
+        }
+      },
+      "JadwalStatusRequest": {
+        "type": "object",
+        "required": ["status_sesi"],
+        "properties": {
+          "status_sesi": { "type": "string", "enum": ["Terjadwal", "Ditolak"], "example": "Terjadwal" }
+        }
+      },
+      "CatatanEvaluasi": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "jadwal_sesi_id": { "type": "integer", "example": 1 },
+          "status_kehadiran": { "type": "string", "enum": ["Hadir", "Izin", "Alpa"], "example": "Hadir" },
+          "nilai_latihan": { "type": "integer", "minimum": 0, "maximum": 100, "nullable": true, "example": 88 },
+          "catatan_evaluasi": { "type": "string", "nullable": true, "example": "Siswa sudah memahami integral dasar dengan baik." },
+          "tanggal_evaluasi": { "type": "string", "format": "date", "example": "2027-01-15" }
+        }
+      },
+      "JadwalSesi": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "program_id": { "type": "integer", "example": 1 },
+          "siswa_id": { "type": "integer", "example": 2 },
+          "tanggal": { "type": "string", "format": "date", "example": "2027-01-15" },
+          "jam_mulai": { "type": "string", "example": "16:00:00" },
+          "jam_selesai": { "type": "string", "example": "17:30:00" },
+          "metode_belajar": { "type": "string", "enum": ["Tatap Muka", "Online"], "example": "Online" },
+          "status_sesi": {
+            "type": "string",
+            "enum": ["Menunggu", "Terjadwal", "Ditolak", "Dibatalkan", "Selesai"],
+            "example": "Menunggu"
+          },
+          "is_kedaluwarsa": { "type": "boolean", "example": false },
+          "program": { "$ref": "#/components/schemas/ProgramBimbel" },
+          "siswa": { "$ref": "#/components/schemas/UserSummary" },
+          "evaluasi": { "$ref": "#/components/schemas/CatatanEvaluasi" }
+        }
+      },
+      "EvaluasiCreateRequest": {
+        "type": "object",
+        "required": ["jadwal_sesi_id", "status_kehadiran"],
+        "properties": {
+          "jadwal_sesi_id": { "type": "integer", "example": 1 },
+          "status_kehadiran": { "type": "string", "enum": ["Hadir", "Izin", "Alpa"], "example": "Hadir" },
+          "nilai_latihan": { "type": "integer", "minimum": 0, "maximum": 100, "nullable": true, "example": 90 },
+          "catatan_evaluasi": { "type": "string", "nullable": true, "example": "Pemahaman konsep sangat baik, lanjutkan latihan soal cerita." }
+        }
+      },
+      "EvaluasiUpdateRequest": {
+        "type": "object",
+        "required": ["status_kehadiran"],
+        "properties": {
+          "status_kehadiran": { "type": "string", "enum": ["Hadir", "Izin", "Alpa"], "example": "Izin" },
+          "nilai_latihan": { "type": "integer", "minimum": 0, "maximum": 100, "nullable": true, "example": null },
+          "catatan_evaluasi": { "type": "string", "nullable": true, "example": "Diubah menjadi izin karena siswa sakit." }
+        }
+      },
+      "LaporanResponseData": {
+        "type": "object",
+        "properties": {
+          "role": { "type": "string", "enum": ["siswa", "tentor"], "example": "siswa" },
+          "generated_at_wib": { "type": "string", "example": "2027-01-15 20:00:00" },
+          "ringkasan": { "type": "object" },
+          "riwayat_belajar": { "type": "array", "items": { "type": "object" } },
+          "daftar_siswa": { "type": "array", "items": { "type": "object" } },
+          "rekap_sesi": { "type": "array", "items": { "type": "object" } }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/auth/register": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Daftar akun baru (Siswa atau Tentor)",
+        "description": "Mendaftarkan akun baru secara mandiri dengan hashing kata sandi menggunakan bcrypt (REQ-1, REQ-6).",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RegisterRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Registrasi akun berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Registrasi akun berhasil." },
+                    "data": { "$ref": "#/components/schemas/UserSafe" }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input tidak lengkap atau tidak valid",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+          },
+          "409": {
+            "description": "Email sudah terdaftar",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Masuk akun dan dapatkan Access Token + Refresh Token",
+        "description": "Memverifikasi email & kata sandi (bcrypt), menerbitkan Access Token (15 menit) dan Refresh Token JWT serta menyimpan hash Refresh Token di tabel users (REQ-2, REQ-6).",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/LoginRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Login berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Login berhasil." },
+                    "data": { "$ref": "#/components/schemas/LoginResponseData" }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Email atau kata sandi kosong",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+          },
+          "401": {
+            "description": "Kombinasi email dan kata sandi salah",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+          }
+        }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Perbarui Access Token menggunakan Refresh Token",
+        "description": "Menerbitkan Access Token baru selama Refresh Token valid dan cocok dengan hash yang tersimpan di database (REQ-3).",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RefreshRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Access token baru berhasil diterbitkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Access token berhasil diperbarui." },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "access_token": { "type": "string" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Refresh token tidak dikirim",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+          },
+          "401": {
+            "description": "Refresh token tidak valid, kedaluwarsa, atau sudah logout",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Keluar dari akun (hapus hash Refresh Token di server)",
+        "description": "Mengosongkan kolom refresh_token pada tabel users sehingga sesi tidak dapat diperpanjang lagi (REQ-4).",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Logout berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Logout berhasil. Sesi refresh token telah dinonaktifkan." }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak valid atau tidak ditemukan",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+          }
+        }
+      }
+    },
+    "/tentor/profil": {
+      "get": {
+        "tags": ["Profil Tentor"],
+        "summary": "Lihat profil & panduan ketersediaan Tentor milik sendiri",
+        "description": "Khusus peran Tentor. Mengembalikan data profil_tentor milik akun yang sedang login atau null jika belum dilengkapi (REQ-9).",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Data profil tentor berhasil diambil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string" },
+                    "data": { "$ref": "#/components/schemas/ProfilTentor" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "403": { "description": "Forbidden (bukan peran tentor)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      },
+      "put": {
+        "tags": ["Profil Tentor"],
+        "summary": "Simpan atau perbarui profil & ketersediaan Tentor (Upsert)",
+        "description": "Khusus peran Tentor. Wajib dilengkapi sebelum Tentor dapat membuat program bimbingan (REQ-9).",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ProfilTentorRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Profil tentor berhasil disimpan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string" },
+                    "data": { "$ref": "#/components/schemas/ProfilTentor" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Data profil tidak lengkap atau melebihi batas karakter", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "403": { "description": "Forbidden (bukan peran tentor)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      }
+    },
+    "/programs": {
+      "get": {
+        "tags": ["Program Bimbel"],
+        "summary": "Lihat atau cari katalog program bimbingan belajar",
+        "description": "Mengambil daftar layanan program beserta profil dan ketersediaan Tentor. Gunakan parameter query q untuk mencari berdasarkan nama program atau kategori mata pelajaran (REQ-10, REQ-11).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Kata kunci pencarian nama program atau kategori mata pelajaran",
+            "schema": { "type": "string", "example": "Matematika" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daftar program bimbingan berhasil diambil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string" },
+                    "data": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/ProgramBimbel" }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      },
+      "post": {
+        "tags": ["Program Bimbel"],
+        "summary": "Tambah program bimbingan baru (Tentor)",
+        "description": "Khusus Tentor yang sudah melengkapi profil_tentor. Kolom tentor_id diisi otomatis dari profil_tentor.id milik JWT aktif (REQ-7).",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ProgramRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Program berhasil ditambahkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string" },
+                    "data": { "$ref": "#/components/schemas/ProgramBimbel" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Input tidak valid atau profil tentor belum dilengkapi", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "403": { "description": "Forbidden (bukan peran tentor)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      }
+    },
+    "/programs/me": {
+      "get": {
+        "tags": ["Program Bimbel"],
+        "summary": "Lihat daftar program milik Tentor yang sedang login",
+        "description": "Khusus peran Tentor. Mengambil daftar program bimbingan yang dikelola oleh Tentor login (REQ-8).",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Daftar program milik tentor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string" },
+                    "data": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/ProgramBimbel" }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "403": { "description": "Forbidden", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      }
+    },
+    "/programs/{id}": {
+      "get": {
+        "tags": ["Program Bimbel"],
+        "summary": "Lihat detail satu program bimbingan beserta profil Tentor",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "example": 1 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detail program berhasil diambil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string" },
+                    "data": { "$ref": "#/components/schemas/ProgramBimbel" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "ID tidak valid", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "404": { "description": "Program tidak ditemukan", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      },
+      "put": {
+        "tags": ["Program Bimbel"],
+        "summary": "Ubah data program bimbingan milik Tentor",
+        "description": "Khusus Tentor pemilik program. Kolom tentor_id tidak dapat diubah (REQ-8).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "example": 1 } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ProgramRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Program berhasil diperbarui",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string" },
+                    "data": { "$ref": "#/components/schemas/ProgramBimbel" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Input tidak valid", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "403": { "description": "Bukan pemilik program", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "404": { "description": "Program tidak ditemukan", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      },
+      "delete": {
+        "tags": ["Program Bimbel"],
+        "summary": "Hapus program bimbingan yang belum memiliki jadwal sesi",
+        "description": "Menolak penghapusan dengan 409 Conflict (ON DELETE RESTRICT) jika program sudah memiliki riwayat jadwal_sesi (REQ-8).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "example": 1 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Program berhasil dihapus",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Program bimbingan berhasil dihapus." }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "403": { "description": "Bukan pemilik program", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "404": { "description": "Program tidak ditemukan", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "409": { "description": "Program sudah memiliki riwayat jadwal sesi", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      }
+    },
+    "/jadwal": {
+      "get": {
+        "tags": ["Jadwal Sesi"],
+        "summary": "Lihat atau cari daftar jadwal sesi sesuai peran",
+        "description": "Siswa melihat jadwal miliknya sendiri; Tentor melihat jadwal pada program yang diampunya dan dapat mencari berdasarkan nama Siswa melalui query q (REQ-12, REQ-15).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Kata kunci nama Siswa (untuk Tentor) atau nama program/mapel (untuk Siswa)",
+            "schema": { "type": "string", "example": "Siti" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daftar jadwal sesi berhasil diambil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string" },
+                    "data": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/JadwalSesi" }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      },
+      "post": {
+        "tags": ["Jadwal Sesi"],
+        "summary": "Pesan jadwal sesi les privat 1-on-1 (Siswa)",
+        "description": "Khusus Siswa. Memvalidasi waktu masa depan (WIB), jam_selesai > jam_mulai, dan bentrok jadwal aktif Siswa maupun Tentor dalam satu transaksi PostgreSQL dengan penguncian baris (REQ-12, REQ-16).",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/JadwalCreateRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Pemesanan jadwal berhasil dibuat dengan status Menunggu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string" },
+                    "data": { "$ref": "#/components/schemas/JadwalSesi" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Input atau waktu tidak valid / sudah lewat", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "403": { "description": "Forbidden (bukan peran siswa)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "404": { "description": "Program tidak ditemukan", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "409": { "description": "Jadwal bentrok dengan sesi aktif Siswa atau Tentor", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      }
+    },
+    "/jadwal/{id}": {
+      "put": {
+        "tags": ["Jadwal Sesi"],
+        "summary": "Ubah jadwal sesi / Reschedule (Siswa)",
+        "description": "Khusus Siswa pemilik jadwal pada status Menunggu/Terjadwal sebelum jam mulai terlewati. Tidak mengubah program/Tentor, lolos cek bentrok transaksional, dan mengembalikan status ke Menunggu (REQ-13, REQ-16).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "example": 1 } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/JadwalRescheduleRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Jadwal berhasil diubah",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string" },
+                    "data": { "$ref": "#/components/schemas/JadwalSesi" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Status tidak valid atau waktu sudah terlewati", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "403": { "description": "Bukan pemilik jadwal", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "404": { "description": "Jadwal tidak ditemukan", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "409": { "description": "Jadwal baru bentrok dengan sesi aktif", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      }
+    },
+    "/jadwal/{id}/status": {
+      "put": {
+        "tags": ["Jadwal Sesi"],
+        "summary": "Konfirmasi pengajuan jadwal: Setujui atau Tolak (Tentor)",
+        "description": "Khusus Tentor pengampu untuk memproses pengajuan berstatus Menunggu yang belum melewati waktu mulai menjadi Terjadwal atau Ditolak (REQ-15).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "example": 1 } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/JadwalStatusRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Status pengajuan jadwal berhasil diperbarui",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string" },
+                    "data": { "$ref": "#/components/schemas/JadwalSesi" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Status tidak valid atau pengajuan sudah kedaluwarsa", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "403": { "description": "Bukan tentor pengampu", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "404": { "description": "Jadwal tidak ditemukan", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "409": { "description": "Konflik jadwal aktif saat menyetujui", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      }
+    },
+    "/jadwal/{id}/batal": {
+      "put": {
+        "tags": ["Jadwal Sesi"],
+        "summary": "Batalkan jadwal sesi sebelum waktu mulai (Siswa / Tentor)",
+        "description": "Mengubah status jadwal menjadi Dibatalkan tanpa menghapus baris data. Siswa dapat membatalkan Menunggu/Terjadwal; Tentor dapat membatalkan Terjadwal sebelum jam mulai (REQ-14).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "example": 1 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Jadwal sesi berhasil dibatalkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Jadwal sesi berhasil dibatalkan." },
+                    "data": { "$ref": "#/components/schemas/JadwalSesi" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Jadwal tidak aktif atau waktu mulai sudah lewat", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "403": { "description": "Tidak memiliki izin membatalkan jadwal ini", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "404": { "description": "Jadwal tidak ditemukan", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      }
+    },
+    "/evaluasi": {
+      "get": {
+        "tags": ["Presensi & Evaluasi"],
+        "summary": "Lihat atau cari riwayat presensi & evaluasi hasil belajar",
+        "description": "Siswa melihat riwayat evaluasinya sendiri (baca-saja); Tentor melihat riwayat evaluasi pada sesi yang diampunya. Mendukung pencarian kata kunci via query q (REQ-20).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Kata kunci pencarian program, nama siswa/tentor, status kehadiran, atau catatan evaluasi",
+            "schema": { "type": "string", "example": "Matematika" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Riwayat evaluasi berhasil diambil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string" },
+                    "data": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/CatatanEvaluasi" }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      },
+      "post": {
+        "tags": ["Presensi & Evaluasi"],
+        "summary": "Catat presensi & evaluasi pertama kali (Tentor)",
+        "description": "Khusus Tentor pengampu pada sesi Terjadwal yang jam selesainya telah terlewati. Menyimpan catatan_evaluasi dan mengubah status_sesi menjadi Selesai dalam satu transaksi. Jika Hadir nilai wajib 0-100; jika Izin/Alpa nilai wajib null (REQ-17, REQ-19).",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/EvaluasiCreateRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Evaluasi berhasil dicatat dan status sesi menjadi Selesai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string" },
+                    "data": { "$ref": "#/components/schemas/CatatanEvaluasi" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Aturan kehadiran/nilai tidak valid atau sesi belum berakhir", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "403": { "description": "Bukan tentor pengampu", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "404": { "description": "Jadwal sesi tidak ditemukan", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "409": { "description": "Evaluasi untuk sesi ini sudah pernah dicatat", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      }
+    },
+    "/evaluasi/{id}": {
+      "put": {
+        "tags": ["Presensi & Evaluasi"],
+        "summary": "Perbarui presensi & evaluasi pada sesi yang sudah Selesai (Tentor)",
+        "description": "Khusus Tentor pengampu. Memperbarui baris evaluasi tanpa mengubah status sesi tetap Selesai sambil tetap menegakkan aturan nilai latihan (REQ-18, REQ-19).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "example": 1 } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/EvaluasiUpdateRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Catatan evaluasi berhasil diperbarui",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string" },
+                    "data": { "$ref": "#/components/schemas/CatatanEvaluasi" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Input atau aturan kehadiran/nilai tidak valid", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "403": { "description": "Bukan tentor pengampu", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "404": { "description": "Catatan evaluasi tidak ditemukan", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      }
+    },
+    "/laporan": {
+      "get": {
+        "tags": ["Laporan"],
+        "summary": "Ambil data laporan pembelajaran (Siswa) atau rekap mengajar (Tentor)",
+        "description": "Mengembalikan ringkasan dan rincian sesi selesai milik akun yang sedang login sebagai sumber data ekspor laporan PDF (REQ-21, REQ-22).",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Data laporan berhasil diambil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string" },
+                    "data": { "$ref": "#/components/schemas/LaporanResponseData" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      }
+    }
+  }
+}
