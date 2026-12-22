@@ -27,6 +27,9 @@ const app = require("../index");
 const apiRouter = require("../routes/api");
 
 function extractMountPrefix(layer) {
+    if (typeof layer.rawPath === "string") {
+        return layer.rawPath;
+    }
     if (typeof layer.path === "string") {
         return layer.path;
     }
