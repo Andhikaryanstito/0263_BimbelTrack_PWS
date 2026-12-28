@@ -5,10 +5,19 @@ Backend REST API untuk **BimbelTrack: Sistem Informasi Penjadwalan & Manajemen S
 - **Nama:** Andhika Ryan Stito
 - **NIM:** 20240140263
 - **Mata Kuliah:** Pengembangan Web Service (PWS) — Final Project 2026
-- **Link Deployment Vercel:** `https://DOMAIN-VERCEL-ANDA.vercel.app` *(isi setelah deploy ke Vercel)*
-- **Link Swagger UI Online:** `https://DOMAIN-VERCEL-ANDA.vercel.app/api-docs`
+- **Link Deployment Vercel:** https://0263-bimbel-track-pws.vercel.app
+- **Link Swagger UI Online:** https://0263-bimbel-track-pws.vercel.app/api-docs
+- **Link OpenAPI JSON:** https://0263-bimbel-track-pws.vercel.app/openapi.json
 - **Link ERD (Google Docs):** `<TEMPEL_LINK_ERD_GDOCS>`
 - **Link Use Case Diagram (Google Docs):** `<TEMPEL_LINK_USE_CASE_GDOCS>`
+
+### Diagram Sistem
+
+#### Entity Relationship Diagram (ERD)
+![ERD BimbelTrack](docs/images/erd-bimbeltrack.png)
+
+#### Use Case Diagram
+![Use Case Diagram BimbelTrack](docs/images/use-case-bimbeltrack.jpg)
 
 ---
 
@@ -16,7 +25,7 @@ Backend REST API untuk **BimbelTrack: Sistem Informasi Penjadwalan & Manajemen S
 
 1. Clone repository dan buka folder `0263_BimbelTrack_PWS` di VS Code:
    ```bash
-   git clone https://github.com/<USERNAME>/0263_BimbelTrack_PWS.git
+   git clone https://github.com/Andhikaryanstito/0263_BimbelTrack_PWS.git
    cd 0263_BimbelTrack_PWS
    ```
 2. Install dependensi:
@@ -42,7 +51,7 @@ Backend REST API untuk **BimbelTrack: Sistem Informasi Penjadwalan & Manajemen S
 
 ## Pengujian melalui Swagger UI
 
-Buka `/api-docs` (lokal: `http://localhost:3000/api-docs` atau online: `https://DOMAIN-VERCEL-ANDA.vercel.app/api-docs`), lalu ikuti urutan pengujian berikut:
+Buka `/api-docs` (lokal: `http://localhost:3000/api-docs` atau online: https://0263-bimbel-track-pws.vercel.app/api-docs), lalu ikuti urutan pengujian berikut:
 
 ### 1. Register & Login sebagai Tentor
 1. Buka **`POST /auth/register`**, klik **Try it out**, lalu daftarkan akun **Tentor**:
@@ -98,8 +107,8 @@ Buka `/api-docs` (lokal: `http://localhost:3000/api-docs` atau online: `https://
    - `JWT_EXPIRES=15m`
    - `JWT_REFRESH_SECRET=<secret_refresh_token>`
    - `JWT_REFRESH_EXPIRES=7d`
-4. Deploy project. Express app diekspor melalui `module.exports = app` pada `index.js` dan diarahkan oleh `vercel.json`.
-5. Verifikasi online di `https://DOMAIN-VERCEL-ANDA.vercel.app/api-docs` dan `/openapi.json`. Aset Swagger UI 5.36.0 dimuat melalui jsDelivr CDN sehingga stabil di lingkungan serverless Vercel tanpa dependensi npm tambahan.
+4. Deploy project dengan preset **Express** di Vercel. Express app diekspor melalui `module.exports = app` pada `index.js` sehingga Vercel meneruskan seluruh path (`/api-docs`, `/openapi.json`, dan `/api/*`) secara otomatis.
+5. Verifikasi online di https://0263-bimbel-track-pws.vercel.app/api-docs dan https://0263-bimbel-track-pws.vercel.app/openapi.json. Aset Swagger UI 5.36.0 dimuat melalui jsDelivr CDN sehingga stabil di lingkungan serverless Vercel tanpa dependensi npm tambahan.
 
 ---
 
