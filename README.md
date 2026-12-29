@@ -8,8 +8,8 @@ Backend REST API untuk **BimbelTrack: Sistem Informasi Penjadwalan & Manajemen S
 - **Link Deployment Vercel:** https://0263-bimbel-track-pws.vercel.app
 - **Link Swagger UI Online:** https://0263-bimbel-track-pws.vercel.app/api-docs
 - **Link OpenAPI JSON:** https://0263-bimbel-track-pws.vercel.app/openapi.json
-- **Link ERD (Google Docs):** `<TEMPEL_LINK_ERD_GDOCS>`
-- **Link Use Case Diagram (Google Docs):** `<TEMPEL_LINK_USE_CASE_GDOCS>`
+- **Link ERD (Google Docs):** https://docs.google.com/document/d/1Fr8JtBstBfyarFLKC6o6pjVuk_pHK4xo-RvhsWFAPeY/edit?usp=sharing
+- **Link Use Case Diagram (Google Docs):** https://docs.google.com/document/d/1Fr8JtBstBfyarFLKC6o6pjVuk_pHK4xo-RvhsWFAPeY/edit?usp=sharing
 
 ### Diagram Sistem
 
