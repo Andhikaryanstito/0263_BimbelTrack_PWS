@@ -1,3 +1,4 @@
+// Model Sequelize untuk tabel 'users' (akun Siswa dan Tentor)
 module.exports = (sequelize, DataTypes) => {
     const User = sequelize.define(
         "User",
@@ -46,6 +47,7 @@ module.exports = (sequelize, DataTypes) => {
         }
     );
 
+    // Relasi: 1 User bisa punya 0..1 profil_tentor, dan 1 Siswa bisa memesan 0..N jadwal_sesi
     User.associate = (models) => {
         User.hasOne(models.ProfilTentor, {
             foreignKey: "user_id",

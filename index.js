@@ -1,3 +1,4 @@
+// Memuat variabel environment dari file .env (untuk lokal)
 require("dotenv").config();
 
 const express = require("express");
@@ -8,6 +9,7 @@ const { notFoundHandler, errorHandler } = require("./middleware/errorMiddleware"
 
 const app = express();
 
+// Middleware CORS: mengizinkan akses API dari browser (Swagger UI), Postman, atau aplikasi Android
 app.use((req, res, next) => {
     const allowedOrigin = process.env.CORS_ORIGIN || "*";
     res.setHeader("Access-Control-Allow-Origin", allowedOrigin);
@@ -20,10 +22,11 @@ app.use((req, res, next) => {
     return next();
 });
 
+// Middleware parser untuk membaca body request berformat JSON dan URL-encoded
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Endpoint informasi dasar & dokumentasi Swagger dapat diakses tanpa login dan tanpa koneksi DB.
+// Route root: menampilkan informasi status API & link dokumentasi tanpa login / tanpa koneksi DB
 app.get("/", (req, res) => {
     res.status(200).json({
         success: true,
@@ -37,11 +40,14 @@ app.get("/", (req, res) => {
     });
 });
 
+// Memasang route dokumentasi Swagger UI (/api-docs) dan spesifikasi (/openapi.json)
 app.use(swaggerRoutes);
 
+// Flag agar koneksi & sinkronisasi database cukup dijalankan sekali per instance serverless
 let databaseReady = false;
 let databasePromise = null;
 
+// Middleware inisialisasi database sebelum menangani endpoint /api/*
 app.use(async (req, res, next) => {
     try {
         if (!databaseReady) {
@@ -65,7 +71,10 @@ app.use(async (req, res, next) => {
     }
 });
 
+// Seluruh endpoint bisnis BimbelTrack diawali prefix /api
 app.use("/api", apiRoutes);
+
+// Handler jika endpoint tidak ditemukan (404) dan handler error global
 app.use(notFoundHandler);
 app.use(errorHandler);
 

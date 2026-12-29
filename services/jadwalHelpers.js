@@ -9,6 +9,7 @@ const {
 const VALID_METODE = ["Tatap Muka", "Online"];
 const VALID_CONFIRM_STATUS = ["Terjadwal", "Ditolak"];
 
+// Validasi tanggal, jam_mulai, jam_selesai > jam_mulai, metode_belajar, dan waktu wajib di masa depan (WIB)
 function validateScheduleTimePayload(payload, now = new Date()) {
     const tanggal = typeof payload.tanggal === "string" ? payload.tanggal.trim() : "";
     const jamMulai = normalizeTimeString(payload.jam_mulai);
@@ -47,6 +48,7 @@ function validateScheduleTimePayload(payload, now = new Date()) {
     };
 }
 
+// Cek apakah jadwal masih dihitung aktif untuk aturan bentrok (Menunggu belum mulai / Terjadwal belum selesai)
 function isScheduleActiveForConflict(schedule, now = new Date()) {
     if (schedule.status_sesi === "Menunggu") {
         return isFutureWib(schedule.tanggal, schedule.jam_mulai, now);
@@ -59,6 +61,7 @@ function isScheduleActiveForConflict(schedule, now = new Date()) {
     return false;
 }
 
+// Cek irisan waktu antara dua sesi di hari yang sama (back-to-back seperti 15:00-16:00 dan 16:00-17:00 tidak bentrok)
 function hasTimeOverlap(startA, endA, startB, endB) {
     const aStart = normalizeTimeString(startA);
     const aEnd = normalizeTimeString(endA);
@@ -72,6 +75,7 @@ function hasTimeOverlap(startA, endA, startB, endB) {
     return aStart < bEnd && aEnd > bStart;
 }
 
+// Menambahkan flag is_kedaluwarsa pada respons jika pengajuan Menunggu sudah melewati waktu mulai (WIB)
 function formatJadwalResponse(jadwal, now = new Date()) {
     const plain = typeof jadwal.toJSON === "function" ? jadwal.toJSON() : { ...jadwal };
     const isKedaluwarsa = plain.status_sesi === "Menunggu" &&

@@ -1,6 +1,7 @@
 const laporanService = require("../services/laporanService");
 const { sendSuccess } = require("../utils/response");
 
+// Controller laporan: mengembalikan ringkasan perkembangan belajar siswa atau rekap mengajar tentor
 async function getLaporan(req, res, next) {
     try {
         const data = await laporanService.getLaporan(req.user);

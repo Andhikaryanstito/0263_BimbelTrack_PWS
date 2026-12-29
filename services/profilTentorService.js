@@ -3,6 +3,7 @@ const AppError = require("../utils/appError");
 
 const SAFE_USER_ATTRIBUTES = ["id", "nama_lengkap", "email", "role"];
 
+// Mengambil profil_tentor milik user Tentor yang sedang login
 async function getMyProfile(userId) {
     const profile = await db.ProfilTentor.findOne({
         where: { user_id: userId },
@@ -18,6 +19,7 @@ async function getMyProfile(userId) {
     return profile;
 }
 
+// Upsert profil_tentor: buat baru jika belum ada, perbarui jika sudah ada (relasi 1:0..1 dengan users)
 async function upsertMyProfile(userId, payload) {
     const gelar = typeof payload.gelar_akademik === "string" ? payload.gelar_akademik.trim() : "";
     const keahlian = typeof payload.keahlian_mapel === "string" ? payload.keahlian_mapel.trim() : "";

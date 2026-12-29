@@ -11,6 +11,7 @@ function getRefreshSecret() {
     return process.env.JWT_REFRESH_SECRET || `${process.env.JWT_SECRET}_refresh`;
 }
 
+// Hash SHA-256 untuk menyimpan refresh_token dengan aman di database (tidak plain text)
 function hashToken(token) {
     return crypto.createHash("sha256").update(token).digest("hex");
 }
@@ -22,6 +23,7 @@ function safeHashEqual(hashA, hashB) {
     return crypto.timingSafeEqual(Buffer.from(hashA, "utf8"), Buffer.from(hashB, "utf8"));
 }
 
+// Membuat Access Token JWT berumur singkat (default 15 menit)
 function signAccessToken(user) {
     return jwt.sign(
         {
@@ -38,6 +40,7 @@ function signAccessToken(user) {
     );
 }
 
+// Membuat Refresh Token JWT berumur panjang (default 7 hari)
 function signRefreshToken(user) {
     return jwt.sign(
         {
@@ -52,6 +55,7 @@ function signRefreshToken(user) {
     );
 }
 
+// Menghapus field sensitif (password_hash & refresh_token) sebelum dikirim ke client
 function sanitizeUser(user) {
     return {
         id: user.id,
@@ -62,6 +66,7 @@ function sanitizeUser(user) {
     };
 }
 
+// Registrasi akun baru: validasi input, cek duplikasi email, hash password (bcrypt), simpan ke tabel users
 async function register({ nama_lengkap, email, password, role }) {
     const nama = typeof nama_lengkap === "string" ? nama_lengkap.trim() : "";
     const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
@@ -107,6 +112,7 @@ async function register({ nama_lengkap, email, password, role }) {
     return sanitizeUser(user);
 }
 
+// Login: verifikasi password bcrypt, terbitkan access & refresh token, simpan hash refresh token di DB
 async function login({ email, password }) {
     const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
 
@@ -141,6 +147,7 @@ async function login({ email, password }) {
     };
 }
 
+// Refresh token: validasi JWT refresh & cocokkan hash di DB sebelum menerbitkan access token baru
 async function refresh({ refresh_token }) {
     if (!refresh_token || typeof refresh_token !== "string") {
         throw new AppError(400, "Refresh token wajib diisi.");
@@ -174,6 +181,7 @@ async function refresh({ refresh_token }) {
     };
 }
 
+// Logout: mengosongkan kolom refresh_token di DB agar sesi tidak bisa diperpanjang lagi
 async function logout(userId) {
     const user = await db.User.findByPk(userId);
     if (!user) {

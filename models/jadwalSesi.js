@@ -1,3 +1,4 @@
+// Model Sequelize untuk tabel 'jadwal_sesi' (pemesanan les privat 1-on-1 beserta statusnya)
 module.exports = (sequelize, DataTypes) => {
     const JadwalSesi = sequelize.define(
         "JadwalSesi",
@@ -59,6 +60,7 @@ module.exports = (sequelize, DataTypes) => {
         }
     );
 
+    // Relasi: merujuk 1 program_bimbel & 1 siswa (users), menghasilkan 0..1 catatan_evaluasi
     JadwalSesi.associate = (models) => {
         JadwalSesi.belongsTo(models.ProgramBimbel, {
             foreignKey: "program_id",

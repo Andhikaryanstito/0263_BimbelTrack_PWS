@@ -25,6 +25,7 @@ const PROGRAM_INCLUDE = [
     }
 ];
 
+// Validasi data program bimbel (wajib terisi, jumlah_sesi > 0, biaya >= 0)
 function validateProgramPayload(payload) {
     const namaProgram = typeof payload.nama_program === "string" ? payload.nama_program.trim() : "";
     const kategoriMapel = typeof payload.kategori_mapel === "string" ? payload.kategori_mapel.trim() : "";
@@ -67,6 +68,7 @@ function validateProgramPayload(payload) {
     };
 }
 
+// Mengambil & mencari katalog program bimbel (case-insensitive berdasarkan nama_program / kategori_mapel)
 async function listPrograms(query) {
     const where = {};
     const keyword = typeof query === "string" ? query.trim() : "";
@@ -117,6 +119,7 @@ async function getProgramById(programId) {
     return program;
 }
 
+// Tambah program baru: mewajibkan profil_tentor sudah dilengkapi; tentor_id diambil otomatis dari JWT
 async function createProgram(userId, payload) {
     const data = validateProgramPayload(payload);
 
@@ -136,6 +139,7 @@ async function createProgram(userId, payload) {
     return getProgramById(created.id);
 }
 
+// Update program: cek kepemilikan tentor_id tanpa memperbolehkan pemindahan kepemilikan program
 async function updateProgram(userId, programId, payload) {
     if (!isPositiveInt(programId)) {
         throw new AppError(400, "ID program tidak valid.");
@@ -164,6 +168,7 @@ async function updateProgram(userId, programId, payload) {
     return getProgramById(program.id);
 }
 
+// Hapus program: cek kepemilikan Tentor dan tolak (409 ON DELETE RESTRICT) jika sudah memiliki jadwal_sesi
 async function deleteProgram(userId, programId) {
     if (!isPositiveInt(programId)) {
         throw new AppError(400, "ID program tidak valid.");

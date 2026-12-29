@@ -1,3 +1,4 @@
+// Daftar aturan CHECK PostgreSQL sesuai Kamus Data SRS BimbelTrack (menjaga integritas data langsung di level DB)
 const CHECK_CONSTRAINTS = [
     {
         table: "users",
@@ -41,6 +42,7 @@ const CHECK_CONSTRAINTS = [
     }
 ];
 
+// Memasang tiap constraint CHECK jika belum ada di database (aman dijalankan berulang kali)
 async function ensurePostgresConstraints(sequelize) {
     if (sequelize.getDialect() !== "postgres") {
         return;

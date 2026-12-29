@@ -1,5 +1,6 @@
 const { sendError } = require("../utils/response");
 
+// Middleware otorisasi peran (RBAC): membatasi endpoint hanya untuk role yang diizinkan (siswa / tentor)
 function authorizeRoles(...allowedRoles) {
     return (req, res, next) => {
         if (!req.user || !req.user.role) {

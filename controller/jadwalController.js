@@ -1,6 +1,7 @@
 const jadwalService = require("../services/jadwalService");
 const { sendSuccess } = require("../utils/response");
 
+// Controller jadwal sesi: menangani lihat/cari, pesan sesi, reschedule, konfirmasi status, dan pembatalan
 async function listJadwal(req, res, next) {
     try {
         const jadwal = await jadwalService.listJadwal(req.user, req.query.q);

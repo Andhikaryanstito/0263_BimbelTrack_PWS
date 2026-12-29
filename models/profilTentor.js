@@ -1,3 +1,4 @@
+// Model Sequelize untuk tabel 'profil_tentor' (data profil dan panduan jam mengajar Tentor)
 module.exports = (sequelize, DataTypes) => {
     const ProfilTentor = sequelize.define(
         "ProfilTentor",
@@ -40,6 +41,7 @@ module.exports = (sequelize, DataTypes) => {
         }
     );
 
+    // Relasi: milik 1 users (1:0..1) dan mengelola banyak program_bimbel (1:0..N)
     ProfilTentor.associate = (models) => {
         ProfilTentor.belongsTo(models.User, {
             foreignKey: "user_id",

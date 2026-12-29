@@ -11,6 +11,16 @@ Backend REST API untuk **BimbelTrack: Sistem Informasi Penjadwalan & Manajemen S
 - **Link ERD (Google Docs):** https://docs.google.com/document/d/1Fr8JtBstBfyarFLKC6o6pjVuk_pHK4xo-RvhsWFAPeY/edit?usp=sharing
 - **Link Use Case Diagram (Google Docs):** https://docs.google.com/document/d/1Fr8JtBstBfyarFLKC6o6pjVuk_pHK4xo-RvhsWFAPeY/edit?usp=sharing
 
+## Tentang Project (BimbelTrack)
+
+**BimbelTrack** adalah sistem manajemen penjadwalan dan evaluasi bimbingan belajar privat satu lawan satu (**1-on-1**, satu Siswa dan satu Tentor per sesi). Sistem ini dibuat untuk mengatasi masalah penjadwalan manual yang rawan bentrok serta merapikan pencatatan kehadiran dan nilai latihan siswa.
+
+Backend REST API ini melayani **2 peran pengguna** dengan pembatasan akses berbasis JWT (RBAC):
+- **Siswa:** mencari program bimbel & profil Tentor, memesan jadwal sesi 1-on-1 (dengan pencegahan bentrok otomatis), mengubah (*reschedule*) atau membatalkan jadwal sebelum mulai, melihat/mencari riwayat evaluasi (baca-saja), dan mengambil data laporan perkembangan belajar.
+- **Tentor:** melengkapi profil & panduan jadwal ketersediaan mengajar, mengelola katalog program bimbel miliknya, menyetujui/menolak/membatalkan pengajuan jadwal, mencatat & memperbarui presensi serta nilai latihan setelah sesi selesai, dan mengambil data rekap mengajar.
+
+Data laporan dari endpoint `GET /api/laporan` berbentuk JSON terstruktur yang nantinya dapat dirender menjadi berkas PDF pada aplikasi client Android (**PAM**).
+
 ### Diagram Sistem
 
 #### Entity Relationship Diagram (ERD)

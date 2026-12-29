@@ -1,6 +1,7 @@
 const programService = require("../services/programService");
 const { sendSuccess } = require("../utils/response");
 
+// Controller program bimbel: menangani endpoint CRUDS katalog program dan program milik tentor
 async function listPrograms(req, res, next) {
     try {
         const programs = await programService.listPrograms(req.query.q);

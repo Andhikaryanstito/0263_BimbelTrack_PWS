@@ -8,6 +8,7 @@ const laporanRoutes = require("./laporanRoutes");
 
 const router = express.Router();
 
+// Router induk: menggabungkan seluruh grup endpoint di bawah prefix /api
 router.use("/auth", authRoutes);
 router.use("/tentor", tentorRoutes);
 router.use("/programs", programRoutes);

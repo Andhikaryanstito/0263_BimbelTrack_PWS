@@ -1,3 +1,4 @@
+// Model Sequelize untuk tabel 'catatan_evaluasi' (presensi, nilai 0-100/NULL, dan catatan belajar)
 module.exports = (sequelize, DataTypes) => {
     const CatatanEvaluasi = sequelize.define(
         "CatatanEvaluasi",
@@ -48,6 +49,7 @@ module.exports = (sequelize, DataTypes) => {
         }
     );
 
+    // Relasi: 1 jadwal_sesi maksimal memiliki 1 catatan_evaluasi (UNIQUE jadwal_sesi_id)
     CatatanEvaluasi.associate = (models) => {
         CatatanEvaluasi.belongsTo(models.JadwalSesi, {
             foreignKey: "jadwal_sesi_id",

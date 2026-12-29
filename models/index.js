@@ -11,6 +11,7 @@ const env = process.env.NODE_ENV || "development";
 const config = require(path.join(__dirname, "..", "config", "config.js"))[env];
 const db = {};
 
+// Loader Sequelize: membuka koneksi PostgreSQL (via POSTGRES_URL atau kredensial lokal), memuat semua model, dan menghubungkan relasinya
 let sequelize;
 if (config.use_env_variable && process.env[config.use_env_variable]) {
     const connectionUrl = process.env[config.use_env_variable];

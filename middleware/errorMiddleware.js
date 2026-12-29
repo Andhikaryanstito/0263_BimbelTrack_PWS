@@ -1,10 +1,12 @@
 const AppError = require("../utils/appError");
 const { sendError } = require("../utils/response");
 
+// Middleware untuk menangani URL endpoint yang tidak terdaftar (HTTP 404)
 function notFoundHandler(req, res) {
     return sendError(res, 404, `Endpoint ${req.method} ${req.originalUrl} tidak ditemukan.`);
 }
 
+// Middleware global error handler: mengubah error aplikasi maupun error PostgreSQL/Sequelize menjadi JSON rapi
 function errorHandler(err, req, res, next) {
     if (res.headersSent) {
         return next(err);

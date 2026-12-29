@@ -39,6 +39,7 @@ const JADWAL_INCLUDE = [
     }
 ];
 
+// Mengunci baris users (Siswa & Tentor) berurutan berdasarkan ID dengan FOR UPDATE untuk mencegah deadlock & race condition
 async function lockUsersInOrder(userIds, transaction) {
     const uniqueSortedIds = [...new Set(userIds.map(Number))].sort((a, b) => a - b);
     await db.User.findAll({
@@ -49,6 +50,7 @@ async function lockUsersInOrder(userIds, transaction) {
     });
 }
 
+// Memastikan slot waktu tidak bentrok dengan jadwal aktif milik Siswa maupun Tentor pengampu
 async function assertNoActiveConflict({
     siswaId,
     tentorProfilId,
@@ -190,6 +192,7 @@ async function listJadwal(user, query) {
     return jadwalList.map((item) => formatJadwalResponse(item));
 }
 
+// Pesan jadwal sesi baru (khusus Siswa) dalam 1 transaksi PostgreSQL + row locking anti-bentrok
 async function createJadwal(siswaId, payload) {
     if (!isPositiveInt(payload.program_id)) {
         throw new AppError(400, "ID program bimbingan wajib diisi dan harus berupa angka valid.");
@@ -245,6 +248,7 @@ async function createJadwal(siswaId, payload) {
     return getJadwalDetailById(createdId);
 }
 
+// Reschedule jadwal (khusus Siswa pemilik, status Menunggu/Terjadwal sebelum jam mulai); status kembali ke 'Menunggu'
 async function rescheduleJadwal(siswaId, jadwalId, payload) {
     if (!isPositiveInt(jadwalId)) {
         throw new AppError(400, "ID jadwal tidak valid.");
@@ -321,6 +325,7 @@ async function rescheduleJadwal(siswaId, jadwalId, payload) {
     return getJadwalDetailById(Number(jadwalId));
 }
 
+// Konfirmasi pengajuan jadwal (khusus Tentor pengampu): ubah status Menunggu menjadi 'Terjadwal' atau 'Ditolak'
 async function confirmJadwalStatus(tentorUserId, jadwalId, payload) {
     if (!isPositiveInt(jadwalId)) {
         throw new AppError(400, "ID jadwal tidak valid.");
@@ -397,6 +402,7 @@ async function confirmJadwalStatus(tentorUserId, jadwalId, payload) {
     return getJadwalDetailById(Number(jadwalId));
 }
 
+// Batalkan jadwal (soft-cancel): ubah status menjadi 'Dibatalkan' tanpa menghapus baris agar riwayat tetap terjaga
 async function cancelJadwal(user, jadwalId) {
     if (!isPositiveInt(jadwalId)) {
         throw new AppError(400, "ID jadwal tidak valid.");

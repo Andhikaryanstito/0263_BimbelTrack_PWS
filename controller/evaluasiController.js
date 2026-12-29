@@ -1,6 +1,7 @@
 const evaluasiService = require("../services/evaluasiService");
 const { sendSuccess } = require("../utils/response");
 
+// Controller presensi & evaluasi: menangani baca/cari, pencatatan pertama, dan pembaruan evaluasi
 async function listEvaluasi(req, res, next) {
     try {
         const data = await evaluasiService.listEvaluasi(req.user, req.query.q);

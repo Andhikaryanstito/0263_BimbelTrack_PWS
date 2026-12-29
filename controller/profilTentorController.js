@@ -1,6 +1,7 @@
 const profilTentorService = require("../services/profilTentorService");
 const { sendSuccess } = require("../utils/response");
 
+// Controller profil tentor: menangani GET (lihat profil) dan PUT (simpan/update profil upsert)
 async function getMyProfile(req, res, next) {
     try {
         const profile = await profilTentorService.getMyProfile(req.user.id);

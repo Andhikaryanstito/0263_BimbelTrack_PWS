@@ -35,6 +35,7 @@ const EVALUASI_INCLUDE = [
     }
 ];
 
+// Validasi REQ-19: Hadir wajib nilai bulat 0-100; Izin/Alpa wajib nilai_latihan bernilai null
 function validateEvaluasiPayload(payload) {
     const statusKehadiran = typeof payload.status_kehadiran === "string"
         ? payload.status_kehadiran.trim()
@@ -165,6 +166,7 @@ async function listEvaluasi(user, query) {
     });
 }
 
+// Catat evaluasi pertama kali (khusus Tentor pengampu) dalam 1 transaksi: simpan evaluasi + ubah status sesi menjadi 'Selesai'
 async function createEvaluasi(tentorUserId, payload) {
     if (!isPositiveInt(payload.jadwal_sesi_id)) {
         throw new AppError(400, "ID jadwal sesi wajib diisi dan harus berupa angka valid.");
@@ -244,6 +246,7 @@ async function createEvaluasi(tentorUserId, payload) {
     return getEvaluasiDetailById(createdId);
 }
 
+// Perbarui presensi/nilai/catatan evaluasi pada sesi berstatus 'Selesai' tanpa mengubah status sesi
 async function updateEvaluasi(tentorUserId, evaluasiId, payload) {
     if (!isPositiveInt(evaluasiId)) {
         throw new AppError(400, "ID catatan evaluasi tidak valid.");

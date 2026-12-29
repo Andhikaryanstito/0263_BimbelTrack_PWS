@@ -1,3 +1,4 @@
+// Model Sequelize untuk tabel 'program_bimbel' (katalog layanan les yang dikelola Tentor)
 module.exports = (sequelize, DataTypes) => {
     const ProgramBimbel = sequelize.define(
         "ProgramBimbel",
@@ -53,6 +54,7 @@ module.exports = (sequelize, DataTypes) => {
         }
     );
 
+    // Relasi: dimiliki 1 profil_tentor dan bisa dipilih di banyak jadwal_sesi (ON DELETE RESTRICT)
     ProgramBimbel.associate = (models) => {
         ProgramBimbel.belongsTo(models.ProfilTentor, {
             foreignKey: "tentor_id",

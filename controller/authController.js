@@ -1,6 +1,7 @@
 const authService = require("../services/authService");
 const { sendSuccess } = require("../utils/response");
 
+// Controller autentikasi: menerima HTTP request, memanggil authService, lalu mengembalikan JSON response
 async function register(req, res, next) {
     try {
         const user = await authService.register(req.body || {});

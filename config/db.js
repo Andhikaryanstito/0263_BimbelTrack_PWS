@@ -1,6 +1,7 @@
 const db = require("../models");
 const { ensurePostgresConstraints } = require("./dbConstraints");
 
+// Menghubungkan Sequelize ke PostgreSQL, menyinkronkan 5 tabel, dan memasang constraint CHECK
 async function connectDatabase() {
     try {
         await db.sequelize.authenticate();

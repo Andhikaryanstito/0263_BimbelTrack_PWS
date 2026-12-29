@@ -1,6 +1,7 @@
 const db = require("../models");
 const { getNowWibParts } = require("../utils/dateTime");
 
+// Menyusun data JSON laporan perkembangan belajar Siswa atau rekap mengajar Tentor (untuk diekspor PDF di client)
 async function getLaporan(user) {
     const { dateTimeKey: generatedAtWib } = getNowWibParts();
 

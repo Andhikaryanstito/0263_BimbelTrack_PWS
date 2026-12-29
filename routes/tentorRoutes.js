@@ -5,6 +5,7 @@ const authorizeRoles = require("../middleware/roleMiddleware");
 
 const router = express.Router();
 
+// Route profil tentor: wajib login dan hanya dapat diakses oleh role 'tentor'
 router.get("/profil", authMiddleware, authorizeRoles("tentor"), profilTentorController.getMyProfile);
 router.put("/profil", authMiddleware, authorizeRoles("tentor"), profilTentorController.upsertMyProfile);
 

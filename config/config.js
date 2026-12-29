@@ -1,5 +1,6 @@
 require("dotenv").config();
 
+// Konfigurasi mode development: jika POSTGRES_URL diisi pakai Supabase, jika kosong pakai PostgreSQL lokal
 const development = process.env.POSTGRES_URL
     ? {
         use_env_variable: "POSTGRES_URL",
@@ -22,6 +23,7 @@ const development = process.env.POSTGRES_URL
         timezone: "+07:00"
     };
 
+// Konfigurasi mode production (Vercel + Supabase PostgreSQL dengan koneksi SSL)
 const production = {
     use_env_variable: "POSTGRES_URL",
     dialect: "postgres",
